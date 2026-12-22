@@ -46,12 +46,11 @@ PY
 )
 SOURCE_DATE_EPOCH=$(python3 - "$upstream_version" <<'PY'
 import datetime, re, sys
-match = re.fullmatch(r"[0-9]+\.[0-9]+_[0-9]{1,2}\.([0-9]{4})", sys.argv[1])
-parts = re.fullmatch(r"[0-9]+\.[0-9]+_([0-9]{1,2})\.[0-9]{4}(?:_[0-9]+)?", sys.argv[1])
-if not match or not parts:
+parts = re.fullmatch(r"[0-9]+\.[0-9]+_([0-9]{1,2})\.([0-9]{4})(?:_[0-9]+)?", sys.argv[1])
+if not parts:
     raise SystemExit("invalid Vitte calendar version")
 month = int(parts.group(1))
-year = int(match.group(1))
+year = int(parts.group(2))
 print(int(datetime.datetime(year, month, 1, tzinfo=datetime.timezone.utc).timestamp()))
 PY
 )

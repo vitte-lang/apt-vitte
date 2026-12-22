@@ -1,0 +1,18 @@
+#import <core>
+#import <io>
+
+proc main()
+    mut head_x: i32 = 1
+    mut food_x: i32 = 4
+    mut score: i32 = 0
+    mut moves: i32 = 0
+
+    while moves < 5
+        head_x += 1
+        if head_x == food_x
+            score += 1
+            food_x = 12
+        moves += 1
+
+    core_assert(head_x > 0 and score >= 1)
+    io_console_println("Snake smoke fixture")

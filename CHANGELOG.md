@@ -7,6 +7,8 @@
   payload exclusions for optional libraries and editors.
 - Installed the compiler VERSION at the runtime root used by the package
   manager, enabling registry compatibility checks on system installations.
+- Prevented Python bytecode from polluting package-owned runtime directories so
+  package removal and purge can cleanly remove the system installation.
 - Added signed `stable`, `testing`, and `nightly` repository generation,
   fingerprint checks, package-index hash verification, and APT candidate/download
   verification.

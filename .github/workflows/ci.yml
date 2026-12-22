@@ -199,6 +199,6 @@ jobs:
           docker pull --platform "linux/$TARGET_ARCH" "$IMAGE"
           docker run --rm --platform "linux/$TARGET_ARCH" \
             --volume "$GITHUB_WORKSPACE/repository:/repo:ro" \
-            --volume "$GITHUB_WORKSPACE/tests/container-smoke.sh:/tests/container-smoke.sh:ro" \
+            --volume "$GITHUB_WORKSPACE/tests:/tests:ro" \
             --volume "$GITHUB_WORKSPACE/vitte-source:/source:ro" \
             "$IMAGE" bash /tests/container-smoke.sh /repo testing "$(git -C "$GITHUB_WORKSPACE/vitte-source" show "$SOURCE_REF:VERSION")" /source

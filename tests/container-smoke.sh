@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+script_dir=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 repo=${1:?usage: container-smoke.sh REPOSITORY CHANNEL UPSTREAM_VERSION SOURCE_TREE}
 channel=${2:?usage: container-smoke.sh REPOSITORY CHANNEL UPSTREAM_VERSION}
 upstream_version=${3:?usage: container-smoke.sh REPOSITORY CHANNEL UPSTREAM_VERSION}
 source_tree=${4:?usage: container-smoke.sh REPOSITORY CHANNEL UPSTREAM_VERSION SOURCE_TREE}
 [[ -s $repo/vitte-archive-keyring.gpg && -s $repo/dists/$channel/InRelease ]] || { echo 'signed test repository is incomplete' >&2; exit 1; }
-[[ -s $source_tree/game/snake.vit ]] || { echo 'selected Vitte source tree is missing game/snake.vit' >&2; exit 1; }
+[[ -s $source_tree/VERSION && $(cat "$source_tree/VERSION") == "$upstream_version" ]] || { echo 'selected Vitte source tree version does not match the test package' >&2; exit 1; }
+[[ -s $script_dir/fixtures/snake-smoke.vit ]] || { echo 'Snake smoke fixture is missing' >&2; exit 1; }
 [[ $(id -u) -eq 0 ]] || { echo 'container-smoke.sh must run as root in a disposable container' >&2; exit 2; }
 
 apt-get update
@@ -54,7 +56,8 @@ if status != 1:
     raise SystemExit(f"expected current doctor package-absence exit status 1, got {status}")
 print("vitte doctor: compiler, backend, C compiler, runtime and compile smoke passed; optional packages are absent as expected")
 PY
-file /usr/bin/vittec /usr/lib/vitte/libexec/qbe
+installed_arch=$(dpkg-query -W -f='${Architecture}' vitte)
+[[ $installed_arch == "$(dpkg --print-architecture)" ]] || { echo "installed package architecture mismatch: $installed_arch" >&2; exit 1; }
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/vitte-apt-smoke.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT HUP INT TERM
@@ -99,7 +102,7 @@ VITTE
 vitte run core-smoke.vit
 vitte run math-smoke.vit
 vitte run io-smoke.vit
-cp "$source_tree/game/snake.vit" snake-smoke.vit
+cp "$script_dir/fixtures/snake-smoke.vit" snake-smoke.vit
 vitte build snake-smoke.vit
 vitte uninstall io
 vitte uninstall math
@@ -115,6 +118,7 @@ test -d .vitte/packages/core
 apt-get purge -y vitte
 test -f vitte.toml
 test -d .vitte/packages/core
+hash -r
 if command -v vitte >/dev/null 2>&1; then
 	echo 'vitte remained on PATH after purge' >&2
 	exit 1

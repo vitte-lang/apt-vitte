@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
 VITTE_QBE=/usr/lib/vitte/libexec/qbe
-export VITTE_QBE
+PYTHONDONTWRITEBYTECODE=1
+export VITTE_QBE PYTHONDONTWRITEBYTECODE
 exec /usr/bin/vitte-driver "$@"
