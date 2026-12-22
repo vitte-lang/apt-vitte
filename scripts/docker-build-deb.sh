@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 repo_root=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
-source_repo=$(CDPATH='' cd -- "$repo_root/../vitte" && pwd -P)
+source_repo=$repo_root/../vitte
 source_ref=
 output_dir=$repo_root/artifacts
 architecture=
