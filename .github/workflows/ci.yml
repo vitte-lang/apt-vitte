@@ -92,7 +92,20 @@ jobs:
           set -Eeuo pipefail
           fingerprint=$(cat config/archive-key-fingerprint.txt)
           cp repository/dists/testing/InRelease "$RUNNER_TEMP/tampered-InRelease"
-          printf '\nmodified\n' >> "$RUNNER_TEMP/tampered-InRelease"
+          python3 - "$RUNNER_TEMP/tampered-InRelease" <<'PY'
+          from pathlib import Path
+          import sys
+
+          path = Path(sys.argv[1])
+          data = bytearray(path.read_bytes())
+          signed_message = data.find(b"-----BEGIN PGP SIGNED MESSAGE-----")
+          body = data.find(b"\n\n", signed_message)
+          signature = data.find(b"\n-----BEGIN PGP SIGNATURE-----", body)
+          if signed_message < 0 or body < 0 or signature < 0 or body + 2 >= signature:
+              raise SystemExit("could not find the signed InRelease payload")
+          data[body + 2] ^= 1
+          path.write_bytes(data)
+          PY
           if gpgv --keyring repository/vitte-archive-keyring.gpg "$RUNNER_TEMP/tampered-InRelease" >/dev/null 2>&1; then
             echo 'gpgv accepted modified InRelease metadata.' >&2
             exit 1
