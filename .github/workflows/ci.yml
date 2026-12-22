@@ -1,0 +1,202 @@
+name: APT packaging and integration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Immutable Vitte source commit or ref used for this packaging validation
+        required: false
+        default: main
+        type: string
+  workflow_call:
+    inputs:
+      source_ref:
+        description: Immutable Vitte source commit or ref used for this packaging validation
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build source and ${{ matrix.arch }} package (native Docker)
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-22.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Check out APT packaging
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+      - name: Check out Vitte source of truth
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          repository: vitte-lang/vitte
+          ref: ${{ inputs.source_ref || 'main' }}
+          path: vitte-source
+      - name: Build in Ubuntu 22.04 Docker container
+        env:
+          SOURCE_REF: ${{ inputs.source_ref || 'main' }}
+          TARGET_ARCH: ${{ matrix.arch }}
+        run: scripts/docker-build-deb.sh --source-repo "$GITHUB_WORKSPACE/vitte-source" --source-ref "$SOURCE_REF" --arch "$TARGET_ARCH" --output "$GITHUB_WORKSPACE/artifacts"
+      - name: Upload source and binary packages
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: vitte-debs-${{ matrix.arch }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
+
+  signed-repository-test:
+    name: Sign and validate temporary APT repository
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out APT packaging
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+      - name: Download AMD64 and ARM64 artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: vitte-debs-*
+          path: artifacts
+          merge-multiple: true
+      - name: Install repository index tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gnupg reprepro
+      - name: Build an ephemeral test signing key and signed repository
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          gnupg_home="$RUNNER_TEMP/gnupg-test"
+          mkdir -m 0700 "$gnupg_home"
+          gpg --homedir "$gnupg_home" --batch --passphrase '' --quick-generate-key 'Vitte APT CI test key' ed25519 sign 0
+          fingerprint=$(gpg --homedir "$gnupg_home" --batch --with-colons --fingerprint --list-keys | awk -F: '$1 == "fpr" { print toupper($10); exit }')
+          test "${#fingerprint}" -eq 40
+          printf '%s\n' "$fingerprint" > config/archive-key-fingerprint.txt
+          gpg --homedir "$gnupg_home" --batch --armor --export-secret-keys "$fingerprint" > "$RUNNER_TEMP/vitte-test-signing.asc"
+          echo "VITTE_APT_GPG_PRIVATE_KEY_FILE=$RUNNER_TEMP/vitte-test-signing.asc" >> "$GITHUB_ENV"
+          echo 'VITTE_APT_GPG_PASSPHRASE=' >> "$GITHUB_ENV"
+          scripts/generate-repository.sh --channel testing --artifacts "$GITHUB_WORKSPACE/artifacts" --repository "$GITHUB_WORKSPACE/repository"
+      - name: Confirm modified signatures and package payloads are rejected
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          fingerprint=$(cat config/archive-key-fingerprint.txt)
+          cp repository/dists/testing/InRelease "$RUNNER_TEMP/tampered-InRelease"
+          printf '\nmodified\n' >> "$RUNNER_TEMP/tampered-InRelease"
+          if gpgv --keyring repository/vitte-archive-keyring.gpg "$RUNNER_TEMP/tampered-InRelease" >/dev/null 2>&1; then
+            echo 'gpgv accepted modified InRelease metadata.' >&2
+            exit 1
+          fi
+          cp -a repository "$RUNNER_TEMP/tampered-repository"
+          package=$(find "$RUNNER_TEMP/tampered-repository/pool/main/v/vitte" -maxdepth 1 -name 'vitte_*_amd64.deb' -type f -print -quit)
+          test -s "$package"
+          printf X | dd of="$package" bs=1 seek=0 conv=notrunc status=none
+          if scripts/verify-repository.sh --channel testing --repository "$RUNNER_TEMP/tampered-repository" --fingerprint "$fingerprint" > "$RUNNER_TEMP/tampered-package.log" 2>&1; then
+            echo 'Repository verification accepted a modified package payload.' >&2
+            exit 1
+          fi
+          grep -F 'package size or SHA-256 mismatch' "$RUNNER_TEMP/tampered-package.log" >/dev/null
+          echo 'Tampered InRelease and .deb payload were rejected.'
+      - name: Upload signed test repository
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: vitte-signed-test-repository
+          path: repository/
+          if-no-files-found: error
+          retention-days: 14
+
+  distro-install-test:
+    name: ${{ matrix.distro }} ${{ matrix.arch }} package lifecycle
+    needs: signed-repository-test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: Debian 12
+            image: debian:12
+            arch: amd64
+            runner: ubuntu-22.04
+          - distro: Debian 12
+            image: debian:12
+            arch: arm64
+            runner: ubuntu-24.04-arm
+          - distro: Debian 13
+            image: debian:13
+            arch: amd64
+            runner: ubuntu-22.04
+          - distro: Debian 13
+            image: debian:13
+            arch: arm64
+            runner: ubuntu-24.04-arm
+          - distro: Ubuntu 22.04
+            image: ubuntu:22.04
+            arch: amd64
+            runner: ubuntu-22.04
+          - distro: Ubuntu 22.04
+            image: ubuntu:22.04
+            arch: arm64
+            runner: ubuntu-24.04-arm
+          - distro: Ubuntu 24.04
+            image: ubuntu:24.04
+            arch: amd64
+            runner: ubuntu-22.04
+          - distro: Ubuntu 24.04
+            image: ubuntu:24.04
+            arch: arm64
+            runner: ubuntu-24.04-arm
+          - distro: Ubuntu 26.04
+            image: ubuntu:26.04
+            arch: amd64
+            runner: ubuntu-22.04
+          - distro: Ubuntu 26.04
+            image: ubuntu:26.04
+            arch: arm64
+            runner: ubuntu-24.04-arm
+          - distro: Kali rolling
+            image: kalilinux/kali-rolling:latest
+            arch: amd64
+            runner: ubuntu-22.04
+          - distro: Kali rolling
+            image: kalilinux/kali-rolling:latest
+            arch: arm64
+            runner: ubuntu-24.04-arm
+          - distro: Linux Mint 22.1
+            image: linuxmintd/mint22.1-amd64:latest
+            arch: amd64
+            runner: ubuntu-22.04
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Check out APT packaging
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+      - name: Check out Vitte source of truth
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          repository: vitte-lang/vitte
+          ref: ${{ inputs.source_ref || 'main' }}
+          path: vitte-source
+      - name: Download signed test repository
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: vitte-signed-test-repository
+          path: repository
+      - name: Install from the signed repository in a clean Docker image
+        env:
+          IMAGE: ${{ matrix.image }}
+          TARGET_ARCH: ${{ matrix.arch }}
+          SOURCE_REF: ${{ inputs.source_ref || 'main' }}
+        run: |
+          set -Eeuo pipefail
+          docker pull --platform "linux/$TARGET_ARCH" "$IMAGE"
+          docker run --rm --platform "linux/$TARGET_ARCH" \
+            --volume "$GITHUB_WORKSPACE/repository:/repo:ro" \
+            --volume "$GITHUB_WORKSPACE/tests/container-smoke.sh:/tests/container-smoke.sh:ro" \
+            --volume "$GITHUB_WORKSPACE/vitte-source:/source:ro" \
+            "$IMAGE" bash /tests/container-smoke.sh /repo testing "$(git -C "$GITHUB_WORKSPACE/vitte-source" show "$SOURCE_REF:VERSION")" /source

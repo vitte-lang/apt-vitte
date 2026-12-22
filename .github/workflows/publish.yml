@@ -1,0 +1,200 @@
+name: Publish signed Vitte APT suite
+
+on:
+  repository_dispatch:
+    types: [vitte-release-published]
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Published Vitte release tag (or main for nightly)
+        required: true
+        type: string
+      channel:
+        description: Destination APT suite
+        required: true
+        type: choice
+        options: [stable, testing, nightly]
+  schedule:
+    - cron: '17 3 * * *'
+    - cron: '37 3 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  resolve-release:
+    name: Resolve and validate upstream release
+    if: ${{ vars.VITTE_APT_PUBLICATION_ENABLED == 'true' }}
+    runs-on: ubuntu-22.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      source_ref: ${{ steps.resolve.outputs.source_ref }}
+      channel: ${{ steps.resolve.outputs.channel }}
+    steps:
+      - name: Resolve event payload
+        id: resolve
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_REF: ${{ inputs.source_ref }}
+          INPUT_CHANNEL: ${{ inputs.channel }}
+          EVENT_REF: ${{ github.event.client_payload.source_ref }}
+          EVENT_CHANNEL: ${{ github.event.client_payload.channel }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          set -Eeuo pipefail
+          if [[ "$EVENT_NAME" == repository_dispatch ]]; then
+            source_ref=$EVENT_REF
+            channel=$EVENT_CHANNEL
+          elif [[ "$EVENT_NAME" == schedule ]]; then
+            if [[ "$EVENT_SCHEDULE" == '17 3 * * *' ]]; then
+              source_ref=main
+              channel=nightly
+            else
+              release=$(gh api 'repos/vitte-lang/vitte/releases?per_page=100' | jq -c '[.[] | select(.draft == false)] | sort_by(.published_at) | last')
+              [[ -n "$release" && "$release" != null ]] || { echo 'No published upstream Vitte release was found.' >&2; exit 1; }
+              source_ref=$(jq -r '.tag_name' <<<"$release")
+              if [[ $(jq -r '.prerelease' <<<"$release") == true ]]; then channel=testing; else channel=stable; fi
+            fi
+          else
+            source_ref=$INPUT_REF
+            channel=$INPUT_CHANNEL
+          fi
+          [[ -n "$source_ref" ]] || { echo 'No Vitte source reference was provided.' >&2; exit 1; }
+          case "$channel" in stable|testing|nightly) ;; *) echo "Invalid channel: $channel" >&2; exit 1 ;; esac
+          if [[ "$channel" != nightly ]]; then
+            release=$(gh api "repos/vitte-lang/vitte/releases/tags/$source_ref")
+            prerelease=$(jq -r '.prerelease' <<<"$release")
+            draft=$(jq -r '.draft' <<<"$release")
+            [[ "$draft" == false ]] || { echo 'Draft source releases cannot be packaged.' >&2; exit 1; }
+            if [[ "$channel" == stable && "$prerelease" != false ]]; then
+              echo 'Stable suite only accepts a published non-prerelease Vitte release.' >&2
+              exit 1
+            fi
+            if [[ "$channel" == testing && "$prerelease" != true ]]; then
+              echo 'Testing suite only accepts a published Vitte prerelease.' >&2
+              exit 1
+            fi
+          fi
+          printf 'source_ref=%s\nchannel=%s\n' "$source_ref" "$channel" >> "$GITHUB_OUTPUT"
+
+  validate-build-and-distros:
+    name: Build and test before publication
+    if: ${{ vars.VITTE_APT_PUBLICATION_ENABLED == 'true' }}
+    needs: resolve-release
+    uses: ./.github/workflows/ci.yml
+    with:
+      source_ref: ${{ needs.resolve-release.outputs.source_ref }}
+
+  publish:
+    name: Sign, retain and deploy repository
+    if: ${{ vars.VITTE_APT_PUBLICATION_ENABLED == 'true' }}
+    needs: [resolve-release, validate-build-and-distros]
+    runs-on: ubuntu-22.04
+    environment: apt-production
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    concurrency:
+      group: vitte-apt-production
+      cancel-in-progress: false
+    env:
+      SOURCE_REF: ${{ needs.resolve-release.outputs.source_ref }}
+      CHANNEL: ${{ needs.resolve-release.outputs.channel }}
+      VITTE_APT_GPG_PRIVATE_KEY: ${{ secrets.VITTE_APT_GPG_PRIVATE_KEY }}
+      VITTE_APT_GPG_PASSPHRASE: ${{ secrets.VITTE_APT_GPG_PASSPHRASE }}
+      VITTE_APT_CUSTOM_DOMAIN: ${{ vars.VITTE_APT_CUSTOM_DOMAIN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out APT packaging
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+      - name: Check out exact Vitte source revision
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          repository: vitte-lang/vitte
+          ref: ${{ needs.resolve-release.outputs.source_ref }}
+          path: vitte-source
+      - name: Download successful architecture build outputs
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: vitte-debs-*
+          path: artifacts/current
+          merge-multiple: true
+      - name: Validate DNS and protected signing credentials
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test -n "$VITTE_APT_GPG_PRIVATE_KEY" || { echo 'Configure the apt-production secret VITTE_APT_GPG_PRIVATE_KEY.' >&2; exit 1; }
+          test -n "$VITTE_APT_GPG_PASSPHRASE" || { echo 'Configure the apt-production secret VITTE_APT_GPG_PASSPHRASE.' >&2; exit 1; }
+          [[ "$VITTE_APT_CUSTOM_DOMAIN" == apt.vitte-lang.org ]] || { echo 'Configure the VITTE_APT_CUSTOM_DOMAIN repository variable after DNS is ready.' >&2; exit 1; }
+          scripts/check-hosting.sh apt.vitte-lang.org "$CHANNEL" preflight
+      - name: Install OpenPGP and reprepro
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gnupg reprepro
+      - name: Restore retained release assets
+        run: scripts/restore-release-assets.sh "$GITHUB_WORKSPACE/retained"
+      - name: Stage current package assets in the selected channel
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "retained/$CHANNEL/combined"
+          cp -a artifacts/current/. "retained/$CHANNEL/combined/"
+      - name: Write signing key to runner temporary storage
+        run: |
+          set -Eeuo pipefail
+          key_file="$RUNNER_TEMP/vitte-apt-signing.asc"
+          printf '%s\n' "$VITTE_APT_GPG_PRIVATE_KEY" > "$key_file"
+          chmod 0600 "$key_file"
+          echo "VITTE_APT_GPG_PRIVATE_KEY_FILE=$key_file" >> "$GITHUB_ENV"
+      - name: Rebuild, sign and verify every retained suite
+        run: |
+          set -Eeuo pipefail
+          for suite in stable testing nightly; do
+            input="retained/$suite/combined"
+            if compgen -G "$input/vitte_*_amd64.deb" >/dev/null; then
+              scripts/generate-repository.sh --channel "$suite" --artifacts "$input" --repository "$GITHUB_WORKSPACE/repository"
+            fi
+          done
+      - name: Prepare immutable release assets
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          source_commit=$(git -C vitte-source rev-parse HEAD)
+          source_version=$(cat vitte-source/VERSION)
+          short_commit=${source_commit:0:12}
+          source_slug=$(printf '%s' "$SOURCE_REF" | tr -c 'A-Za-z0-9._-' '-')
+          if [[ "$CHANNEL" == nightly ]]; then release_tag="apt-nightly-$short_commit"; else release_tag="apt-$CHANNEL-$source_slug"; fi
+          python3 - "$CHANNEL" "$SOURCE_REF" "$source_commit" "$source_version" > artifacts/current/apt-release-metadata.json <<'PY'
+          import json, sys
+          print(json.dumps({
+              "schemaVersion": 1,
+              "channel": sys.argv[1],
+              "sourceRef": sys.argv[2],
+              "sourceCommit": sys.argv[3],
+              "upstreamVersion": sys.argv[4],
+              "repository": "https://github.com/vitte-lang/vitte",
+          }, indent=2))
+          PY
+          assets=(artifacts/current/vitte_* artifacts/current/apt-release-metadata.json repository/vitte-archive-keyring_*_all.deb repository/vitte-archive-keyring_*_all.sha256)
+          if gh release view "$release_tag" >/dev/null 2>&1; then
+            gh release upload "$release_tag" "${assets[@]}" --clobber
+          elif [[ "$CHANNEL" == stable ]]; then
+            gh release create "$release_tag" "${assets[@]}" --title "Vitte APT $CHANNEL $source_version" --notes "Validated Debian source and AMD64/ARM64 packages built from $SOURCE_REF ($source_commit)."
+          else
+            gh release create "$release_tag" "${assets[@]}" --title "Vitte APT $CHANNEL $source_version" --notes "Validated Debian source and AMD64/ARM64 packages built from $SOURCE_REF ($source_commit)." --prerelease
+          fi
+          echo "RELEASE_TAG=$release_tag" >> "$GITHUB_ENV"
+      - name: Prepare static site content
+        env:
+          VITTE_APT_CUSTOM_DOMAIN: ${{ vars.VITTE_APT_CUSTOM_DOMAIN }}
+        run: scripts/prepare-pages-site.sh "$GITHUB_WORKSPACE/repository" "$GITHUB_WORKSPACE/site"
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b
+      - name: Upload signed repository to Pages
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
+        with:
+          path: site
+      - name: Deploy atomic GitHub Pages artifact
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
+      - name: Verify the deployed HTTPS endpoint
+        run: scripts/check-hosting.sh apt.vitte-lang.org "$CHANNEL" published

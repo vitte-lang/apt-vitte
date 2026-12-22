@@ -1,0 +1,12 @@
+.TH VITTE-DRIVER 1 "December 2026" "Vitte Language" "User Commands"
+.SH NAME
+vitte-driver \- internal command driver for the Vitte toolchain
+.SH DESCRIPTION
+This executable is the implementation behind the public \fBvitte\fR command.
+It dispatches compiler, runtime, and package-manager operations using the
+installed Vitte runtime and helpers.
+.PP
+Users should normally invoke \fBvitte\fR, which selects the system QBE
+backend shipped privately with the package.
+.SH SEE ALSO
+vitte(1), vittec(1)

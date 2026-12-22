@@ -1,0 +1,57 @@
+.TH VITTE 1 "Vitte Language" "Vitte" "User Commands"
+.SH NAME
+vitte \- Vitte compiler and project command line
+.SH SYNOPSIS
+.B vitte
+.I command
+[IoptionsR]
+.SH DESCRIPTION
+.B vitte
+provides project creation, compiler invocation, package management, diagnostics, formatting, testing and toolchain inspection for the Vitte language. Use
+.B vitte --help
+to display the command list shipped by the installed version.
+.SH COMMANDS
+.TP
+.B new NAME
+Create a project directory.
+.TP
+.B build [SOURCE ...]
+Compile source files in the current project.
+.TP
+.B run [SOURCE ...]
+Build and run a Vitte program.
+.TP
+.B check [SOURCE ...]
+Check Vitte source without producing a native program.
+.TP
+.B install NAME
+Install a registry package into the current project.
+.TP
+.B update
+Update locked package versions in the current project.
+.TP
+.B list
+List packages installed in the current project.
+.TP
+.B doctor
+Check the compiler and native build dependencies.
+.SH FILES
+.TP
+.I /usr/bin/vitte
+Command driver.
+.TP
+.I /usr/lib/vitte
+Hosted runtime and private QBE backend.
+.TP
+.I /usr/lib/vitte/cli
+Python command and package manager implementation.
+.SH ENVIRONMENT
+The command supports the Vitte environment variables documented by
+.B vitte env
+and
+.B vitte --help
+in the installed release.
+.SH SEE ALSO
+.BR vittec (1)
+.SH AUTHOR
+Vitte Language maintainers.

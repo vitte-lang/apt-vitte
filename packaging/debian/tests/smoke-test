@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+
+command -v vitte >/dev/null
+command -v vittec >/dev/null
+vitte --version
+vittec -v
+vitte doctor
+
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT HUP INT TERM
+cat > "$work/main.vit" <<'VITTE'
+proc main()
+    const answer: i32 = 42
+VITTE
+(cd "$work" && vitte run main.vit)

@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+VITTE_QBE=/usr/lib/vitte/libexec/qbe
+export VITTE_QBE
+exec /usr/bin/vitte-driver "$@"

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "host": "https://apt.vitte-lang.org",
+  "suites": {
+    "stable": {
+      "source": "published non-prerelease release from vitte-lang/vitte",
+      "automatic": true
+    },
+    "testing": {
+      "source": "published prerelease from vitte-lang/vitte",
+      "automatic": true
+    },
+    "nightly": {
+      "source": "vitte-lang/vitte main branch",
+      "automatic": true
+    }
+  },
+  "components": ["main"],
+  "architectures": ["amd64", "arm64", "source"]
+}

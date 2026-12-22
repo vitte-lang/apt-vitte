@@ -1,0 +1,12 @@
+usr/bin/vitte
+usr/bin/vitte-driver
+usr/bin/vittec
+usr/lib/vitte
+usr/share/doc/vitte/COPYING
+usr/share/doc/vitte/LICENSE
+usr/share/doc/vitte/QBE-LICENSE
+usr/share/doc/vitte/runtime-COPYING
+usr/share/man
+usr/share/bash-completion
+usr/share/zsh
+usr/share/fish

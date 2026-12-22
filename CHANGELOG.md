@@ -1,0 +1,17 @@
+# Changelog
+
+## Unreleased
+
+- Added Debian source and binary packaging for native AMD64 and ARM64 builds.
+- Added pinned QBE 1.3, full compiler test execution, Lintian checks, and package
+  payload exclusions for optional libraries and editors.
+- Installed the compiler VERSION at the runtime root used by the package
+  manager, enabling registry compatibility checks on system installations.
+- Added signed `stable`, `testing`, and `nightly` repository generation,
+  fingerprint checks, package-index hash verification, and APT candidate/download
+  verification.
+- Added Docker CI for clean Debian, Ubuntu, Kali, and Linux Mint package lifecycle
+  tests, plus protected GitHub Pages publication automation.
+- The production signing key, DNS, Pages settings, and independent fingerprint
+  publication are external prerequisites. No official APT package is published
+  until those gates and the full CI matrix pass.

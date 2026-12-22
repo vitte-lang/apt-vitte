@@ -1,0 +1,11 @@
+.DS_Store
+/artifacts/
+/repository/
+/build/
+*.deb
+*.ddeb
+*.dsc
+*.buildinfo
+*.changes
+*.orig.tar.*
+*.debian.tar.*

@@ -1,0 +1,58 @@
+#!/usr/bin/make -f
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+export DEB_CFLAGS_MAINT_APPEND = -Wdate-time -D_FORTIFY_SOURCE=2
+
+DEB_ARCH := $(shell dpkg-architecture -qDEB_HOST_ARCH)
+VITTE_ARCH := $(if $(filter amd64,$(DEB_ARCH)),x86_64,$(if $(filter arm64,$(DEB_ARCH)),aarch64,unsupported))
+BUILD_CFLAGS := $(shell dpkg-buildflags --get CFLAGS)
+BUILD_CPPFLAGS := $(shell dpkg-buildflags --get CPPFLAGS)
+BUILD_LDFLAGS := $(shell dpkg-buildflags --get LDFLAGS)
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+	@test "$(VITTE_ARCH)" != unsupported || { echo "unsupported Debian architecture: $(DEB_ARCH)" >&2; exit 1; }
+
+override_dh_auto_clean:
+	dh_auto_clean
+
+override_dh_auto_build:
+	$(MAKE) -C vendor/qbe CC="$(CC)" CFLAGS="$(BUILD_CFLAGS)" LDFLAGS="$(BUILD_LDFLAGS)"
+	$(MAKE) CC="$(CC)" AS="$(AS)" LD="$(LD)" \
+		CFLAGS="$(BUILD_CPPFLAGS) $(BUILD_CFLAGS) -std=c11 -D_XOPEN_SOURCE=700 -Iinclude -Wall -Wextra -Werror -pedantic -Wno-unused-parameter" \
+		LDFLAGS="$(BUILD_LDFLAGS)" ARCH="$(VITTE_ARCH)" \
+		DEFAULT_TARGET="$(VITTE_ARCH)" VERSION="$$(cat VERSION)" \
+		VITTECACHE=.cache BINOUT=.bin .bin/vittec .bin/vitte
+
+override_dh_auto_test:
+	$(MAKE) QBE="$(CURDIR)/vendor/qbe/qbe" test
+
+override_dh_auto_install:
+	install -Dm755 .bin/vittec debian/tmp/usr/bin/vittec
+	install -Dm755 scripts/vitte debian/tmp/usr/bin/vitte-driver
+	install -Dm755 debian/vitte-wrapper debian/tmp/usr/bin/vitte
+	install -Dm755 vendor/qbe/qbe debian/tmp/usr/lib/vitte/libexec/qbe
+	install -Dm644 scripts/vitte_cli.py debian/tmp/usr/lib/vitte/cli/vitte_cli.py
+	install -Dm644 scripts/vitte_packages.py debian/tmp/usr/lib/vitte/cli/vitte_packages.py
+	install -d debian/tmp/usr/lib/vitte/cli/package-keys
+	for key in scripts/package-keys/*.pem; do \
+		test -f "$$key" || continue; \
+		install -m 0644 "$$key" debian/tmp/usr/lib/vitte/cli/package-keys/; \
+	done
+	install -Dm644 rt/vitte.c debian/tmp/usr/lib/vitte/vitte.c
+	install -Dm644 rt/vitte_io.c debian/tmp/usr/lib/vitte/vitte_io.c
+	install -Dm644 rt/vitte.h debian/tmp/usr/lib/vitte/vitte.h
+	install -Dm644 LICENSE debian/tmp/usr/share/doc/vitte/LICENSE
+	install -Dm644 COPYING debian/tmp/usr/share/doc/vitte/COPYING
+	install -Dm644 rt/COPYING debian/tmp/usr/share/doc/vitte/runtime-COPYING
+	install -Dm644 vendor/qbe/LICENSE debian/tmp/usr/share/doc/vitte/QBE-LICENSE
+	install -Dm644 VERSION debian/tmp/usr/lib/vitte/VERSION
+	install -Dm644 debian/vitte.1 debian/tmp/usr/share/man/man1/vitte.1
+	install -Dm644 debian/vittec.1 debian/tmp/usr/share/man/man1/vittec.1
+	install -Dm644 debian/vitte-driver.1 debian/tmp/usr/share/man/man1/vitte-driver.1
+	install -d debian/tmp/usr/share/bash-completion/completions debian/tmp/usr/share/zsh/vendor-completions debian/tmp/usr/share/fish/vendor_completions.d
+	python3 scripts/vitte_cli.py completion --shell bash > debian/tmp/usr/share/bash-completion/completions/vitte
+	python3 scripts/vitte_cli.py completion --shell zsh > debian/tmp/usr/share/zsh/vendor-completions/_vitte
+	python3 scripts/vitte_cli.py completion --shell fish > debian/tmp/usr/share/fish/vendor_completions.d/vitte.fish

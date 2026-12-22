@@ -1,0 +1,6 @@
+Types: deb
+URIs: https://apt.vitte-lang.org
+Suites: stable
+Components: main
+Architectures: amd64 arm64
+Signed-By: /usr/share/keyrings/vitte-archive-keyring.gpg
