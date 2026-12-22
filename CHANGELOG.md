@@ -11,7 +11,7 @@
   package removal and purge can cleanly remove the system installation.
 - Added signed `stable`, `testing`, and `nightly` repository generation,
   fingerprint checks, package-index hash verification, and APT candidate/download
-  verification.
+  verification without requiring the CI runner to own the `_apt` account.
 - Added Docker CI for clean Debian, Ubuntu, Kali, and Linux Mint package lifecycle
   tests, plus protected GitHub Pages publication automation.
 - The production signing key, DNS, Pages settings, and independent fingerprint

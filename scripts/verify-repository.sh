@@ -51,8 +51,6 @@ temp=$(mktemp -d "${TMPDIR:-/tmp}/vitte-apt-verify.XXXXXXXX")
 trap 'rm -rf -- "$temp"' EXIT HUP INT TERM
 mkdir -p "$temp/lists/partial" "$temp/cache/archives/partial" "$temp/etc/apt/sources.list.d"
 chmod 0755 "$temp" "$temp/lists" "$temp/cache" "$temp/cache/archives" "$temp/etc" "$temp/etc/apt" "$temp/etc/apt/sources.list.d"
-chown _apt:root "$temp/lists/partial" "$temp/cache/archives/partial"
-chmod 0700 "$temp/lists/partial" "$temp/cache/archives/partial"
 repository_uri=$(python3 - "$repository" <<'PY'
 from pathlib import Path
 import sys
@@ -61,10 +59,12 @@ PY
 )
 printf 'deb [arch=amd64,arm64 signed-by=%s/vitte-archive-keyring.gpg] %s %s main\n' "$(cd "$repository" && pwd -P)" "$repository_uri" "$channel" > "$temp/sources.list"
 apt-get \
+	-o "APT::Sandbox::User=$(id -un)" \
 	-o "Dir::Etc::sourcelist=$temp/sources.list" \
 	-o Dir::Etc::sourceparts=- \
 	-o "Dir::State::lists=$temp/lists" \
 	-o "Dir::Cache=$temp/cache" \
+	-o "Dir::Cache::archives=$temp/cache/archives" \
 	-o APT::Get::List-Cleanup=0 update
 
 cache=$(apt-cache \
@@ -75,13 +75,13 @@ cache=$(apt-cache \
 printf '%s\n' "$cache" | grep -F 'Candidate:' | grep -Fv '(none)' >/dev/null || { echo 'verify-repository.sh: APT did not see a package candidate' >&2; exit 1; }
 candidate=$(printf '%s\n' "$cache" | awk '/Candidate:/ {print $2; exit}')
 mkdir -p "$temp/download"
-chown _apt:root "$temp/download"
-chmod 0755 "$temp/download"
 (cd "$temp/download" && apt-get \
+	-o "APT::Sandbox::User=$(id -un)" \
 	-o "Dir::Etc::sourcelist=$temp/sources.list" \
 	-o Dir::Etc::sourceparts=- \
 	-o "Dir::State::lists=$temp/lists" \
 	-o "Dir::Cache=$temp/cache" \
+	-o "Dir::Cache::archives=$temp/cache/archives" \
 	-o APT::Get::List-Cleanup=0 \
 	download "vitte=$candidate")
 downloaded=$(find "$temp/download" -maxdepth 1 -name 'vitte_*.deb' -type f -print -quit)
