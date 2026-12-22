@@ -81,6 +81,8 @@ jobs:
           test "${#fingerprint}" -eq 40
           printf '%s\n' "$fingerprint" > config/archive-key-fingerprint.txt
           gpg --homedir "$gnupg_home" --batch --armor --export-secret-keys "$fingerprint" > "$RUNNER_TEMP/vitte-test-signing.asc"
+          export VITTE_APT_GPG_PRIVATE_KEY_FILE="$RUNNER_TEMP/vitte-test-signing.asc"
+          export VITTE_APT_GPG_PASSPHRASE=''
           echo "VITTE_APT_GPG_PRIVATE_KEY_FILE=$RUNNER_TEMP/vitte-test-signing.asc" >> "$GITHUB_ENV"
           echo 'VITTE_APT_GPG_PASSPHRASE=' >> "$GITHUB_ENV"
           scripts/generate-repository.sh --channel testing --artifacts "$GITHUB_WORKSPACE/artifacts" --repository "$GITHUB_WORKSPACE/repository"
