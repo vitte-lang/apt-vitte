@@ -6,12 +6,14 @@ public_key=
 expected_fingerprint=
 upstream_version=
 output_dir=$repo_root/artifacts
+repository_url=${VITTE_APT_REPOSITORY_URL:-https://vitte-lang.github.io/apt-vitte}
 debian_revision=${VITTE_APT_KEYRING_REVISION:-1}
 
 usage() {
 	cat <<'EOF'
 Usage: build-keyring-deb.sh --public-key FILE --fingerprint FPR
-                            --upstream-version VERSION [--output DIR]
+                            --upstream-version VERSION [--repository-url URL]
+                            [--output DIR]
 Build the architecture-independent bootstrap keyring package.
 EOF
 }
@@ -20,6 +22,7 @@ while (($#)); do
 		--public-key) (($# >= 2)) || { usage >&2; exit 2; }; public_key=$2; shift 2 ;;
 		--fingerprint) (($# >= 2)) || { usage >&2; exit 2; }; expected_fingerprint=$2; shift 2 ;;
 		--upstream-version) (($# >= 2)) || { usage >&2; exit 2; }; upstream_version=$2; shift 2 ;;
+		--repository-url) (($# >= 2)) || { usage >&2; exit 2; }; repository_url=$2; shift 2 ;;
 		--output) (($# >= 2)) || { usage >&2; exit 2; }; output_dir=$2; shift 2 ;;
 		--help|-h) usage; exit 0 ;;
 		*) printf 'build-keyring-deb.sh: unknown argument: %s\n' "$1" >&2; usage >&2; exit 2 ;;
@@ -27,6 +30,10 @@ while (($#)); do
 done
 
 [[ -s $public_key && $expected_fingerprint =~ ^[A-Fa-f0-9]{40,64}$ && -n $upstream_version && $debian_revision =~ ^[1-9][0-9]*$ ]] || { usage >&2; exit 2; }
+case $repository_url in
+	https://apt.vitte-lang.org|https://vitte-lang.github.io/apt-vitte) ;;
+	*) echo 'build-keyring-deb.sh: unsupported APT repository URL' >&2; exit 2 ;;
+esac
 for tool in gpg dpkg-deb sha256sum python3; do command -v "$tool" >/dev/null 2>&1 || { echo "build-keyring-deb.sh: missing $tool" >&2; exit 2; }; done
 
 expected_fingerprint=${expected_fingerprint^^}
@@ -63,7 +70,10 @@ trap 'rm -rf -- "$work"' EXIT HUP INT TERM
 package_root=$work/package
 install -d -m 0755 "$package_root/DEBIAN" "$package_root/usr/share/keyrings" "$package_root/usr/share/doc/vitte-archive-keyring" "$package_root/etc/apt/sources.list.d"
 install -m 0644 "$public_key" "$package_root/usr/share/keyrings/vitte-archive-keyring.gpg"
-install -m 0644 "$repo_root/packaging/keyring/vitte.sources" "$package_root/etc/apt/sources.list.d/vitte.sources"
+sed "s|@VITTE_APT_REPOSITORY_URL@|$repository_url|g" \
+	"$repo_root/packaging/keyring/vitte.sources" \
+	> "$package_root/etc/apt/sources.list.d/vitte.sources"
+chmod 0644 "$package_root/etc/apt/sources.list.d/vitte.sources"
 install -m 0644 "$repo_root/packaging/keyring/README.txt" "$package_root/usr/share/doc/vitte-archive-keyring/README"
 cat > "$package_root/DEBIAN/control" <<EOF
 Package: vitte-archive-keyring

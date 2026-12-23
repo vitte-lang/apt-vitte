@@ -62,6 +62,8 @@ jobs:
     steps:
       - name: Check out APT packaging
         uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+      - name: Validate APT bootstrap installer
+        run: bash tests/install-apt-repository-validation.sh
       - name: Download AMD64 and ARM64 artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -86,6 +88,11 @@ jobs:
           echo "VITTE_APT_GPG_PRIVATE_KEY_FILE=$RUNNER_TEMP/vitte-test-signing.asc" >> "$GITHUB_ENV"
           echo 'VITTE_APT_GPG_PASSPHRASE=' >> "$GITHUB_ENV"
           scripts/generate-repository.sh --channel testing --artifacts "$GITHUB_WORKSPACE/artifacts" --repository "$GITHUB_WORKSPACE/repository"
+          keyring_package=$(find repository/pool/main/v/vitte-archive-keyring -maxdepth 1 -name 'vitte-archive-keyring_*_all.deb' -type f -print -quit)
+          test -s "$keyring_package"
+          dpkg-deb --extract "$keyring_package" "$RUNNER_TEMP/vitte-keyring-package"
+          grep -Fx 'URIs: https://vitte-lang.github.io/apt-vitte' \
+            "$RUNNER_TEMP/vitte-keyring-package/etc/apt/sources.list.d/vitte.sources"
       - name: Confirm modified signatures and package payloads are rejected
         shell: bash
         run: |

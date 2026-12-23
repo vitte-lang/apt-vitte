@@ -1,5 +1,5 @@
 Types: deb
-URIs: https://apt.vitte-lang.org
+URIs: @VITTE_APT_REPOSITORY_URL@
 Suites: stable
 Components: main
 Architectures: amd64 arm64
