@@ -121,14 +121,22 @@ jobs:
           pattern: vitte-debs-*
           path: artifacts/current
           merge-multiple: true
-      - name: Validate DNS and protected signing credentials
+      - name: Resolve hosting URL and validate protected signing credentials
         shell: bash
         run: |
           set -Eeuo pipefail
           test -n "$VITTE_APT_GPG_PRIVATE_KEY" || { echo 'Configure the apt-production secret VITTE_APT_GPG_PRIVATE_KEY.' >&2; exit 1; }
           test -n "$VITTE_APT_GPG_PASSPHRASE" || { echo 'Configure the apt-production secret VITTE_APT_GPG_PASSPHRASE.' >&2; exit 1; }
-          [[ "$VITTE_APT_CUSTOM_DOMAIN" == apt.vitte-lang.org ]] || { echo 'Configure the VITTE_APT_CUSTOM_DOMAIN repository variable after DNS is ready.' >&2; exit 1; }
-          scripts/check-hosting.sh apt.vitte-lang.org "$CHANNEL" preflight
+          if [[ -z "$VITTE_APT_CUSTOM_DOMAIN" ]]; then
+            repository_url=https://vitte-lang.github.io/apt-vitte
+          elif [[ "$VITTE_APT_CUSTOM_DOMAIN" == apt.vitte-lang.org ]]; then
+            repository_url=https://apt.vitte-lang.org
+          else
+            echo 'VITTE_APT_CUSTOM_DOMAIN must be empty or apt.vitte-lang.org.' >&2
+            exit 1
+          fi
+          printf 'VITTE_APT_REPOSITORY_URL=%s\n' "$repository_url" >> "$GITHUB_ENV"
+          scripts/check-hosting.sh "$repository_url" "$CHANNEL" preflight
       - name: Install OpenPGP and reprepro
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gnupg reprepro
       - name: Restore retained release assets
@@ -197,4 +205,4 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
       - name: Verify the deployed HTTPS endpoint
-        run: scripts/check-hosting.sh apt.vitte-lang.org "$CHANNEL" published
+        run: scripts/check-hosting.sh "$VITTE_APT_REPOSITORY_URL" "$CHANNEL" published

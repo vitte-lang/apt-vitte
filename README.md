@@ -4,9 +4,9 @@ This repository contains Debian packaging and publication automation for Vitte L
 
 ## Current status
 
-The repository is being prepared. No Debian package has been published, `apt.vitte-lang.org` is not configured by this repository alone, and no official archive-signing key is installed. Do not configure this repository in APT until the signed `stable` suite is live and its fingerprint is published through an independently trusted Vitte channel.
+The repository is being prepared. No Debian package has been published and no official archive-signing key is installed. The planned default host is the GitHub Pages project URL `https://vitte-lang.github.io/apt-vitte`; `https://apt.vitte-lang.org` is an optional custom domain. Do not configure this repository in APT until the signed `stable` suite is live and its fingerprint is published through an independently trusted Vitte channel.
 
-The current Vitte source version `1.0_12.2026_3` is not a published GitHub release. The release workflow therefore rejects it as a stable release until the source repository publishes a non-draft release for its immutable tag.
+The current Vitte `main` source version `1.0_12.2026_3` is not a published release. The only published upstream release is the prerelease tag `Experimental_Version`, whose embedded `VERSION` is `1.0_12.2026`; it can enter `testing`, not `stable`. Stable publication waits for a non-draft, non-prerelease upstream release.
 
 ## Build and test with Docker
 
@@ -23,14 +23,11 @@ The script refuses a Docker platform that does not match the container's native 
 
 ## Install after publication
 
-The commands below are the planned stable setup. They become usable only after the DNS record, Pages deployment, signed keyring package, and stable repository have all been verified:
+The stable setup becomes usable only after GitHub Pages, the signed keyring package, the `stable` suite, and an independently published key fingerprint have all been verified. The published `install-apt-repository.sh` checks the key against that fingerprint, configures a Deb822 source with `Signed-By`, detects `amd64` or `arm64`, installs the keyring package, and verifies that APT has a candidate for `vitte`. It never uses `apt-key`, `trusted=yes`, or disabled signature checks.
 
-```sh
-sudo apt update
-sudo apt install vitte
-```
-
-The published instructions will install a `vitte-archive-keyring` package from a bootstrap download with a separately published full fingerprint, then configure the source with Deb822 and `Signed-By`. They will not use `apt-key`, `trusted=yes`, or disabled signature checks.
+Do not run `sudo apt install vitte` until the repository is live and the setup
+script has confirmed a candidate. The exact bootstrap command and verified
+fingerprint will be published after the first signed stable deployment.
 
 ## Package scope
 
@@ -42,7 +39,13 @@ The Debian version maps the Vitte calendar identifier to an order-preserving for
 
 `stable`, `testing`, and `nightly` are separate signed suites. Stable accepts only a published, non-prerelease source release. Testing accepts a published prerelease. A daily release poll selects the newest upstream release for stable/testing; nightly is built from the source repository's `main` branch on a separate daily schedule. Package builds, architecture checks, clean-container installation tests, and repository verification must pass before a Pages deployment is eligible. A missing signing secret or failed signature check stops publication.
 
-GitHub Pages is the planned static host. The site domain, DNS, HTTPS, and signing-key fingerprint must be validated before users are given install commands. Previous package versions are retained in the pool and package removal is not used as rollback; a prior version can be selected explicitly while it remains in the suite.
+GitHub Pages is the planned static host. The default endpoint is
+`https://vitte-lang.github.io/apt-vitte`; `apt.vitte-lang.org` is optional and
+requires DNS, HTTPS, and the matching Actions variable. The endpoint and
+signing-key fingerprint must be validated before users are given install
+commands. Previous package versions are retained in the pool and package
+removal is not used as rollback; a prior version can be selected explicitly
+while it remains in the suite.
 
 ## Supported validation scope
 

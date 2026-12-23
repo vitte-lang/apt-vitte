@@ -1,25 +1,26 @@
 # Deployment setup
 
-The repository code can be published only after the external DNS and signing
-prerequisites below are configured. The `apt-production` environment is a
-release gate: missing credentials, DNS, signatures, test results, or the Pages
-endpoint stop publication.
+The repository code can be published only after the signing prerequisites
+below are configured. The `apt-production` environment is a release gate:
+missing credentials, signatures, test results, or the Pages endpoint stop
+publication.
 
-## GitHub Pages and DNS
+## GitHub Pages hosting
 
 1. In `vitte-lang/apt-vitte`, enable GitHub Pages with **GitHub Actions** as the
    deployment source.
-2. At the DNS provider for `vitte-lang.org`, create a CNAME record for
-   `apt.vitte-lang.org` pointing to `vitte-lang.github.io`.
-3. Configure `apt.vitte-lang.org` as the Pages custom domain and enable HTTPS
-   after GitHub has issued its certificate.
-4. Add the repository Actions variable `VITTE_APT_CUSTOM_DOMAIN` with the exact
-   value `apt.vitte-lang.org`.
+2. With no custom domain configured, the repository uses the project Pages URL:
+   `https://vitte-lang.github.io/apt-vitte`.
+3. To use `https://apt.vitte-lang.org` instead, create a DNS CNAME for that
+   host pointing to `vitte-lang.github.io`, configure it as the Pages custom
+   domain, enable HTTPS after GitHub issues its certificate, and set the
+   repository Actions variable `VITTE_APT_CUSTOM_DOMAIN` to exactly
+   `apt.vitte-lang.org`.
 
-The first publication checks that DNS resolves and HTTPS completes. The
-post-deployment check requires successful HTTPS responses for the selected
-suite's `InRelease`, `Release.gpg`, the keyring, and the repository landing
-page.
+The preflight checks DNS and HTTPS for the selected URL. The post-deployment
+check requires successful HTTPS responses for the selected suite's `InRelease`,
+`Release.gpg`, the keyring, and the repository landing page, including the
+project path when using the default Pages URL.
 
 ## Archive signing key
 
@@ -38,9 +39,9 @@ reviewers and restrict who can update secrets and repository variables.
 
 Keep the repository variable `VITTE_APT_PUBLICATION_ENABLED` unset or set to
 `false` during setup. Set it to `true` only after the signing secrets, full
-fingerprint, Pages custom domain, DNS, and HTTPS certificate are ready. CI
-build and integration jobs continue to run while the production deploy job is
-gated off.
+fingerprint, and GitHub Pages are ready (and DNS/HTTPS too when using the
+custom domain). CI build and integration jobs continue to run while the
+production deploy job is gated off.
 
 To rotate a key, publish the new key and fingerprint first, then increment the
 `VITTE_APT_KEYRING_REVISION` Actions variable so the keyring package version
@@ -72,7 +73,6 @@ creates an ephemeral key solely for disposable signed-repository tests; that
 key is not trusted by production and must never be copied into the production
 environment.
 
-The publication workflow also requires working, resolvable
-`apt.vitte-lang.org` DNS and an HTTPS endpoint. Until those external settings
-and the production key are ready, the package and repository must be described
-as unpublished.
+Until GitHub Pages and the production key are ready, the package and repository
+must be described as unpublished. The custom domain is optional; the project
+Pages URL is the supported fallback.

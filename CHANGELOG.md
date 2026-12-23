@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added a secure bootstrap script that verifies the archive-key fingerprint,
+  detects supported architectures, and checks for an APT candidate.
+- Added GitHub Pages project-URL hosting as the default when the custom
+  `apt.vitte-lang.org` domain is unavailable.
 - Added Debian source and binary packaging for native AMD64 and ARM64 builds.
 - Added pinned QBE 1.3, full compiler test execution, Lintian checks, and package
   payload exclusions for optional libraries and editors.

@@ -5,6 +5,7 @@ repo_root=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 channel=
 artifacts=
 repository=$repo_root/repository
+repository_url=${VITTE_APT_REPOSITORY_URL:-https://vitte-lang.github.io/apt-vitte}
 
 usage() {
 	cat <<'EOF'
@@ -13,6 +14,7 @@ Usage: generate-repository.sh --channel stable|testing|nightly
 
 Requires VITTE_APT_GPG_PRIVATE_KEY_FILE, VITTE_APT_GPG_PASSPHRASE, and
 the 40-hex primary fingerprint in config/archive-key-fingerprint.txt.
+VITTE_APT_REPOSITORY_URL selects the supported public hosting URL.
 Builds and signs a reprepro repository, then verifies it with gpgv and APT.
 EOF
 }
@@ -28,6 +30,10 @@ done
 
 case $channel in stable|testing|nightly) ;; *) echo 'generate-repository.sh: select stable, testing, or nightly' >&2; exit 2 ;; esac
 [[ -d $artifacts ]] || { echo 'generate-repository.sh: artifacts directory is missing' >&2; exit 2; }
+case ${VITTE_APT_CUSTOM_DOMAIN:-}:$repository_url in
+	:https://vitte-lang.github.io/apt-vitte|apt.vitte-lang.org:https://apt.vitte-lang.org) ;;
+	*) echo 'generate-repository.sh: custom domain and repository URL do not match a supported hosting mode' >&2; exit 2 ;;
+esac
 [[ -s ${VITTE_APT_GPG_PRIVATE_KEY_FILE:-} ]] || { echo 'generate-repository.sh: signing key file is missing' >&2; exit 2; }
 [[ ${VITTE_APT_GPG_PASSPHRASE+x} ]] || { echo 'generate-repository.sh: signing passphrase secret is missing' >&2; exit 2; }
 if ! command -v gpg >/dev/null || ! command -v gpgv >/dev/null || ! command -v reprepro >/dev/null; then
@@ -116,7 +122,7 @@ PY
 )
 VITTE_APT_KEYRING_REVISION=${VITTE_APT_KEYRING_REVISION:-1} "$scripts_keyring" \
 	--public-key "$repository/vitte-archive-keyring.gpg" --fingerprint "$fingerprint" \
-	--upstream-version "$metadata" --output "$gpg_home/bootstrap"
+	--upstream-version "$metadata" --repository-url "$repository_url" --output "$gpg_home/bootstrap"
 mkdir -p "$repository/pool/main/v/vitte-archive-keyring"
 keyring_deb=$(find "$gpg_home/bootstrap" -maxdepth 1 -name 'vitte-archive-keyring_*_all.deb' -type f | sort | tail -n 1)
 [[ -s $keyring_deb ]] || { echo 'generate-repository.sh: keyring .deb was not produced' >&2; exit 1; }
