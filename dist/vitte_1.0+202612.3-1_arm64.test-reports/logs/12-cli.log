@@ -1,0 +1,11 @@
+Initialized Vitte bin project 'demo' in /tmp/vitte-cli.xkOsbm/project space/demo
+  created vitte.toml
+  created src/main.vit
+  created README.md
+  created .gitignore
+Initialized Vitte lib project 'sample' in /tmp/vitte-cli.xkOsbm/existing project
+  created vitte.toml
+  created src/lib.vitl
+  created README.md
+  created .gitignore
+Vitte CLI tests passed

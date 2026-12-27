@@ -1,0 +1,2 @@
+skip - no LLDB DAP adapter available for protocol handshake
+debugger frontend tests passed (Linux aarch64)
