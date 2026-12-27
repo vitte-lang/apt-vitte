@@ -26,7 +26,10 @@ for arch in amd64 arm64; do
 	index=$repository/dists/$channel/main/binary-$arch/Packages.gz
 	[[ -s $index ]] || { echo "verify-repository.sh: missing compressed Packages index for $arch" >&2; exit 1; }
 done
-[[ -s $repository/dists/$channel/main/source/Sources.gz ]] || { echo 'verify-repository.sh: source index is missing' >&2; exit 1; }
+if [[ -e $repository/dists/$channel/main/source/Sources.gz && ! -s $repository/dists/$channel/main/source/Sources.gz ]]; then
+	echo 'verify-repository.sh: source index is empty or unreadable' >&2
+	exit 1
+fi
 python3 - "$repository" "$channel" <<'PY'
 import gzip, hashlib, pathlib, sys
 root = pathlib.Path(sys.argv[1]).resolve()

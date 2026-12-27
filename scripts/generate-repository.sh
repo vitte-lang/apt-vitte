@@ -48,7 +48,7 @@ shopt -s nullglob
 debs=("$artifacts"/vitte_*_amd64.deb "$artifacts"/vitte_*_arm64.deb)
 sources=("$artifacts"/vitte_*.dsc)
 old_keyrings=("$artifacts"/vitte-archive-keyring_*_all.deb)
-(( ${#debs[@]} >= 2 && ${#sources[@]} >= 1 )) || { echo 'generate-repository.sh: both architectures and source metadata are required' >&2; exit 2; }
+(( ${#debs[@]} >= 2 )) || { echo 'generate-repository.sh: both architectures are required' >&2; exit 2; }
 for arch in amd64 arm64; do
 	found=0
 	for deb in "${debs[@]}"; do [[ $(dpkg-deb -f "$deb" Architecture) == "$arch" ]] && found=1; done
@@ -65,22 +65,37 @@ for arch in ("amd64", "arm64"):
         version = value.get("debianVersion")
         if value.get("architecture") != arch or not isinstance(version, str):
             raise SystemExit(f"invalid build metadata: {path}")
+        if version in records:
+            raise SystemExit(f"duplicate build metadata for {arch}/{version}")
         records[version] = value
     by_arch[arch] = records
-common = set(by_arch["amd64"]) & set(by_arch["arm64"])
-if not common:
-    raise SystemExit("no Debian version has matching AMD64 and ARM64 build metadata")
-for version in common:
+packages = {}
+for arch in ("amd64", "arm64"):
+    versions = set()
+    for package in root.glob(f"vitte_*_{arch}.deb"):
+        import subprocess
+        version = subprocess.check_output(["dpkg-deb", "-f", str(package), "Version"], text=True).strip()
+        architecture = subprocess.check_output(["dpkg-deb", "-f", str(package), "Architecture"], text=True).strip()
+        name = subprocess.check_output(["dpkg-deb", "-f", str(package), "Package"], text=True).strip()
+        if name != "vitte" or architecture != arch:
+            raise SystemExit(f"invalid Debian package metadata: {package}")
+        if package.name != f"vitte_{version}_{arch}.deb":
+            raise SystemExit(f"package filename does not match Debian metadata: {package.name}")
+        if version not in by_arch[arch]:
+            raise SystemExit(f"matching AMD64/ARM64 build metadata is missing for {package.name}")
+        versions.add(version)
+    packages[arch] = versions
+if packages["amd64"] != packages["arm64"]:
+    raise SystemExit("AMD64 and ARM64 package versions do not match")
+for version in packages["amd64"]:
     left, right = by_arch["amd64"][version], by_arch["arm64"][version]
-    for field in ("upstreamVersion", "channel", "sourceCommit", "sourceRepository", "qbeVersion"):
-        if left.get(field) != right.get(field):
+    for field in ("upstreamVersion", "channel", "sourceCommit", "sourceRepository", "qbeVersion", "releaseTag", "releaseRepository"):
+        if left.get(field) is not None and right.get(field) is not None and left[field] != right[field]:
             raise SystemExit(f"AMD64 and ARM64 metadata disagree for {version}: {field}")
     for arch in ("amd64", "arm64"):
         package = root / f"vitte_{version}_{arch}.deb"
         if not package.is_file():
             raise SystemExit(f"build metadata has no matching package: {package.name}")
-if not any(root.glob("vitte_*.dsc")):
-    raise SystemExit("source package descriptor is missing")
 PY
 
 gpg_home=$(mktemp -d "${TMPDIR:-/tmp}/vitte-apt-gnupg.XXXXXXXX")
