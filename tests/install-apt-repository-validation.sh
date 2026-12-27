@@ -9,10 +9,13 @@ for file in \
 	"$repo_root/scripts/build-keyring-deb.sh" \
 	"$repo_root/scripts/check-hosting.sh" \
 	"$repo_root/scripts/generate-repository.sh" \
+	"$repo_root/scripts/import-release-assets.sh" \
 	"$repo_root/scripts/prepare-pages-site.sh"; do
 	bash -n "$file"
 done
+bash -n "$repo_root/tests/apt-install-smoke.sh"
 "$script" --help >/dev/null
+"$repo_root/scripts/import-release-assets.sh" --help >/dev/null
 
 if "$script" --fingerprint invalid >/dev/null 2>&1; then
 	echo 'installer accepted an invalid archive fingerprint' >&2

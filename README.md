@@ -4,9 +4,9 @@ This repository contains Debian packaging and publication automation for Vitte L
 
 ## Current status
 
-The repository is being prepared. No Debian package has been published and no official archive-signing key is installed. The planned default host is the GitHub Pages project URL `https://vitte-lang.github.io/apt-vitte`; `https://apt.vitte-lang.org` is an optional custom domain. Do not configure this repository in APT until the signed `stable` suite is live and its fingerprint is published through an independently trusted Vitte channel.
+The stable APT suite is not yet published on GitHub Pages. The `vitte-lang/apt-vitte` release `DebianDécemebre2026` contains the existing Vitte `1.0+202612.3-1` AMD64 and ARM64 packages. The publication workflow verifies those release assets and their Debian metadata, tests APT installation on both architectures, then signs and deploys the `stable` suite. The default host is `https://vitte-lang.github.io/apt-vitte`; `https://apt.vitte-lang.org` is an optional custom domain. Do not configure this repository in APT until the signed suite is live and its fingerprint is published through an independently trusted Vitte channel.
 
-The current Vitte `main` source version `1.0_12.2026_3` is not a published release. The only published upstream release is the prerelease tag `Experimental_Version`, whose embedded `VERSION` is `1.0_12.2026`; it can enter `testing`, not `stable`. Stable publication waits for a non-draft, non-prerelease upstream release.
+The target package version is `1.0+202612.3-1`, built from the published Vitte version `1.0_12.2026_3`. The stable workflow uses the package files attached to the `DebianDécemebre2026` release instead of rebuilding them.
 
 ## Build and test with Docker
 
@@ -37,7 +37,7 @@ The Debian version maps the Vitte calendar identifier to an order-preserving for
 
 ## Channels and release safety
 
-`stable`, `testing`, and `nightly` are separate signed suites. Stable accepts only a published, non-prerelease source release. Testing accepts a published prerelease. A daily release poll selects the newest upstream release for stable/testing; nightly is built from the source repository's `main` branch on a separate daily schedule. Package builds, architecture checks, clean-container installation tests, and repository verification must pass before a Pages deployment is eligible. A missing signing secret or failed signature check stops publication.
+`stable`, `testing`, and `nightly` are separate signed suites. The stable workflow runs for a published APT release or by manual dispatch, validates release SHA-256 values and Debian metadata, then runs `apt-get update` and `apt-get install vitte` in native AMD64 and ARM64 Debian containers before requesting production signing. It restores saved release assets for existing suites before regenerating repository metadata. A missing signing secret or failed signature check stops publication.
 
 GitHub Pages is the planned static host. The default endpoint is
 `https://vitte-lang.github.io/apt-vitte`; `apt.vitte-lang.org` is optional and

@@ -37,41 +37,40 @@ channel before enabling publication. The workflow rejects a signing key that
 does not match the pinned fingerprint. Protect the environment with required
 reviewers and restrict who can update secrets and repository variables.
 
-Keep the repository variable `VITTE_APT_PUBLICATION_ENABLED` unset or set to
-`false` during setup. Set it to `true` only after the signing secrets, full
-fingerprint, and GitHub Pages are ready (and DNS/HTTPS too when using the
-custom domain). CI build and integration jobs continue to run while the
-production deploy job is gated off.
+The production workflow can be run after the signing secrets, full fingerprint,
+and GitHub Pages are ready (and DNS/HTTPS too when using the custom domain).
+Its disposable validation jobs run before the protected production signing job.
 
 To rotate a key, publish the new key and fingerprint first, then increment the
 `VITTE_APT_KEYRING_REVISION` Actions variable so the keyring package version
 increases even when the upstream Vitte version does not. Retain the prior
 public key during the transition. Follow the key lifecycle in `SECURITY.md`.
 
-## Source release automation
+## Stable package release automation
 
-The APT workflow supports `repository_dispatch` events with type
-`vitte-release-published` and payload fields `source_ref` and `channel`. A
-workflow in `vitte-lang/vitte` can send that event after publishing a release.
-The source repository needs a narrowly scoped token with `contents: write` on
-`vitte-lang/apt-vitte`, stored as `APT_VITTE_DISPATCH_TOKEN`. That event is
-optional: the APT repository also polls the newest published Vitte release
-daily and selects `testing` for a prerelease or `stable` for a full release.
-Nightly runs are scheduled separately from the upstream `main` branch. A
-maintainer can use workflow dispatch to retry a validated upstream release.
+The stable workflow runs when a release is published in `vitte-lang/apt-vitte`
+or through **Actions → Publish signed Vitte APT stable suite → Run workflow**.
+The manual input defaults to `DebianDécemebre2026`. It downloads the existing
+AMD64 and ARM64 `.deb` files and matching `.sha256` assets, checks the release
+API digests and sizes, and verifies the Debian package name, version,
+architecture, dependencies, and embedded Vitte version.
 
-The APT workflow rejects stable builds from prereleases and testing builds
-from stable releases. Both package architectures must build natively and pass
-the full compiler tests and clean-container lifecycle matrix before the
-protected signing job starts.
+Before production signing, the workflow signs a disposable test repository and
+runs `apt-get update` and `apt-get install vitte` in native AMD64 and ARM64
+Debian containers. The production job uses only the `apt-production`
+environment secrets and the fingerprint pinned in
+`config/archive-key-fingerprint.txt`. It restores retained assets for every
+existing suite, adds the validated stable release, and republishes all of the
+available suites. After generation, the workflow stores a versioned
+`apt-stable-*` release with the package and keyring assets so later repository
+rebuilds retain this package version.
 
 ## Initial validation
 
-Before enabling production signing, run the normal `APT packaging and
-integration` workflow and inspect both architecture artifacts. The CI job
-creates an ephemeral key solely for disposable signed-repository tests; that
-key is not trusted by production and must never be copied into the production
-environment.
+The publication workflow validates the release assets and performs the native
+AMD64 and ARM64 APT install checks before the `apt-production` environment is
+entered. Its disposable test key is never trusted by production and must not
+be copied into the production environment.
 
 Until GitHub Pages and the production key are ready, the package and repository
 must be described as unpublished. The custom domain is optional; the project
