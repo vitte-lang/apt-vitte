@@ -63,13 +63,16 @@ jobs:
           set -Eeuo pipefail
           gnupg_home="$RUNNER_TEMP/gnupg-test"
           mkdir -m 0700 "$gnupg_home"
-          gpg --homedir "$gnupg_home" --batch --passphrase '' --quick-generate-key 'Vitte APT release test key' ed25519 sign 0
+          passphrase_file="$RUNNER_TEMP/vitte-test-passphrase"
+          printf '%s' 'vitte-test-signing-passphrase' > "$passphrase_file"
+          chmod 0600 "$passphrase_file"
+          gpg --homedir "$gnupg_home" --batch --pinentry-mode loopback --passphrase-file "$passphrase_file" --quick-generate-key 'Vitte APT release test key' ed25519 sign 0
           fingerprint=$(gpg --homedir "$gnupg_home" --batch --with-colons --fingerprint --list-keys | awk -F: '$1 == "fpr" { print toupper($10); exit }')
           [[ "$fingerprint" =~ ^[A-F0-9]{40,64}$ ]]
           printf '%s\n' "$fingerprint" > config/archive-key-fingerprint.txt
-          gpg --homedir "$gnupg_home" --batch --armor --export-secret-keys "$fingerprint" > "$RUNNER_TEMP/vitte-test-signing.asc"
+          gpg --homedir "$gnupg_home" --batch --pinentry-mode loopback --passphrase-file "$passphrase_file" --armor --export-secret-keys "$fingerprint" > "$RUNNER_TEMP/vitte-test-signing.asc"
           export VITTE_APT_GPG_PRIVATE_KEY_FILE="$RUNNER_TEMP/vitte-test-signing.asc"
-          export VITTE_APT_GPG_PASSPHRASE=''
+          export VITTE_APT_GPG_PASSPHRASE='vitte-test-signing-passphrase'
           scripts/generate-repository.sh --channel stable --artifacts "$GITHUB_WORKSPACE/artifacts/current" --repository "$GITHUB_WORKSPACE/repository-test"
       - name: Upload validated release assets
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

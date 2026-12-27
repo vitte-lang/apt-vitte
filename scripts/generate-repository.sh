@@ -109,17 +109,9 @@ actual_fingerprint=$(gpg --homedir "$gpg_home" --batch --with-colons --fingerpri
 [[ $actual_fingerprint == "$fingerprint" ]] || { echo 'generate-repository.sh: signing key does not match the pinned fingerprint' >&2; exit 1; }
 
 mkdir -p "$repository/conf"
-sed "s/@FINGERPRINT@/$fingerprint/g" "$repo_root/packaging/reprepro/distributions" > "$repository/conf/distributions"
-mkdir -p "$gpg_home/bin"
-cat > "$gpg_home/bin/gpg" <<'SH'
-#!/bin/sh
-exec /usr/bin/gpg --batch --pinentry-mode loopback --passphrase-file "${VITTE_APT_PASSPHRASE_FILE:?}" "$@"
-SH
-chmod 0700 "$gpg_home/bin/gpg"
+cp "$repo_root/packaging/reprepro/distributions" "$repository/conf/distributions"
 
 export GNUPGHOME=$gpg_home
-export VITTE_APT_PASSPHRASE_FILE=$passphrase_file
-export PATH="$gpg_home/bin:$PATH"
 for package in "${debs[@]}"; do reprepro --basedir "$repository" includedeb "$channel" "$package"; done
 for source in "${sources[@]}"; do reprepro --basedir "$repository" includedsc "$channel" "$source"; done
 for package in "${old_keyrings[@]}"; do reprepro --basedir "$repository" includedeb "$channel" "$package"; done
@@ -149,5 +141,11 @@ if [[ ${VITTE_APT_CUSTOM_DOMAIN:-} == apt.vitte-lang.org ]]; then
 	printf '%s\n' 'apt.vitte-lang.org' > "$repository/CNAME"
 fi
 reprepro --basedir "$repository" export "$channel"
+release_dir=$repository/dists/$channel
+[[ -s $release_dir/Release ]] || { echo "generate-repository.sh: reprepro did not write the $channel Release file" >&2; exit 1; }
+gpg --homedir "$gpg_home" --batch --pinentry-mode loopback --passphrase-file "$passphrase_file" \
+	--local-user "$fingerprint" --digest-algo SHA256 --clearsign --output "$release_dir/InRelease" "$release_dir/Release"
+gpg --homedir "$gpg_home" --batch --pinentry-mode loopback --passphrase-file "$passphrase_file" \
+	--local-user "$fingerprint" --digest-algo SHA256 --detach-sign --output "$release_dir/Release.gpg" "$release_dir/Release"
 "$repo_root/scripts/verify-repository.sh" --channel "$channel" --repository "$repository" --fingerprint "$fingerprint"
 printf 'Signed and verified %s repository metadata in %s\n' "$channel" "$repository"

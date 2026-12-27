@@ -5,7 +5,6 @@ Suite: stable
 Architectures: amd64 arm64 source
 Components: main
 Description: Official Vitte Language stable package repository
-SignWith: @FINGERPRINT@
 
 Origin: Vitte Language
 Label: Vitte
@@ -14,7 +13,6 @@ Suite: testing
 Architectures: amd64 arm64 source
 Components: main
 Description: Vitte Language release-candidate package repository
-SignWith: @FINGERPRINT@
 
 Origin: Vitte Language
 Label: Vitte
@@ -23,4 +21,3 @@ Suite: nightly
 Architectures: amd64 arm64 source
 Components: main
 Description: Vitte Language development package repository
-SignWith: @FINGERPRINT@
