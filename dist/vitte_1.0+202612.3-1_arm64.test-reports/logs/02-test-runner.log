@@ -1,0 +1,8 @@
+test_exit_statuses_are_not_confused (__main__.RunnerClassificationTests) ... ok
+test_expected_failure_and_unexpected_pass (__main__.RunnerClassificationTests) ... ok
+test_junit_distinguishes_skip_and_failure (__main__.RunnerClassificationTests) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK

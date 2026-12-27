@@ -1,0 +1,500 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-24T11:16:27+00:00",
+  "durationSeconds": 163.004,
+  "platform": "Linux-6.12.54-linuxkit-aarch64-with-glibc2.35",
+  "system": "Linux",
+  "architecture": "aarch64",
+  "python": "3.10.12",
+  "vitteVersion": "1.0_12.2026_3",
+  "compiler": "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec",
+  "cCompiler": "/usr/bin/cc",
+  "cCompilerVersion": "cc (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0",
+  "qbe": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+  "qbeVersion": null,
+  "counts": {
+    "PASS": 21,
+    "FAIL": 0,
+    "SKIP": 0,
+    "XFAIL": 0,
+    "XPASS": 0,
+    "TIMEOUT": 0,
+    "CRASH": 0,
+    "ERROR": 0
+  },
+  "accountingNote": "Counts are suite invocations; individual assertions inside legacy shell suites are not independently enumerated.",
+  "suites": [
+    {
+      "name": "build",
+      "command": [],
+      "env": {},
+      "requires_qbe": false,
+      "status": "PASS",
+      "duration_seconds": 0.0,
+      "exit_code": 0,
+      "reason": "",
+      "log": "build.log",
+      "expected_failure": false
+    },
+    {
+      "name": "test-runner",
+      "command": [
+        "/usr/bin/python3",
+        "tests/infrastructure/test_runner.py"
+      ],
+      "env": {
+        "VITTE_ROOT": "/tmp/vitte-deb-build.danGhq1I/vitte-source",
+        "VITTEC": "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec",
+        "QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "VITTE_QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "CC": "/usr/bin/cc",
+        "UBSAN_OPTIONS": "halt_on_error=1"
+      },
+      "requires_qbe": false,
+      "status": "PASS",
+      "duration_seconds": 0.06019433400000196,
+      "exit_code": 0,
+      "reason": "",
+      "log": "logs/02-test-runner.log",
+      "expected_failure": false
+    },
+    {
+      "name": "fuzz-smoke",
+      "command": [
+        "/usr/bin/python3",
+        "tests/infrastructure/fuzz_smoke.py",
+        "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec",
+        "--seed",
+        "20261217",
+        "--root",
+        "/tmp/vitte-deb-build.danGhq1I/vitte-source"
+      ],
+      "env": {
+        "VITTE_ROOT": "/tmp/vitte-deb-build.danGhq1I/vitte-source",
+        "VITTEC": "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec",
+        "QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "VITTE_QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "CC": "/usr/bin/cc",
+        "UBSAN_OPTIONS": "halt_on_error=1"
+      },
+      "requires_qbe": false,
+      "status": "PASS",
+      "duration_seconds": 0.061133041999994475,
+      "exit_code": 0,
+      "reason": "",
+      "log": "logs/03-fuzz-smoke.log",
+      "expected_failure": false
+    },
+    {
+      "name": "runtime-c",
+      "command": [
+        "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vitte-runtime-test"
+      ],
+      "env": {
+        "VITTE_RUNTIME_TEST_ENV": "present",
+        "VITTE_ROOT": "/tmp/vitte-deb-build.danGhq1I/vitte-source",
+        "VITTEC": "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec",
+        "QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "VITTE_QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "CC": "/usr/bin/cc",
+        "UBSAN_OPTIONS": "halt_on_error=1"
+      },
+      "requires_qbe": false,
+      "status": "PASS",
+      "duration_seconds": 0.003059292000003211,
+      "exit_code": 0,
+      "reason": "",
+      "log": "logs/04-runtime-c.log",
+      "expected_failure": false
+    },
+    {
+      "name": "memory-runtime-c",
+      "command": [
+        "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vitte-memory-runtime-test"
+      ],
+      "env": {
+        "VITTE_ROOT": "/tmp/vitte-deb-build.danGhq1I/vitte-source",
+        "VITTEC": "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec",
+        "QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "VITTE_QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "CC": "/usr/bin/cc",
+        "UBSAN_OPTIONS": "halt_on_error=1"
+      },
+      "requires_qbe": false,
+      "status": "PASS",
+      "duration_seconds": 0.00047670800000787494,
+      "exit_code": 0,
+      "reason": "",
+      "log": "logs/05-memory-runtime-c.log",
+      "expected_failure": false
+    },
+    {
+      "name": "lexer-c",
+      "command": [
+        "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vitte-lexer-test"
+      ],
+      "env": {
+        "VITTE_ROOT": "/tmp/vitte-deb-build.danGhq1I/vitte-source",
+        "VITTEC": "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec",
+        "QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "VITTE_QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "CC": "/usr/bin/cc",
+        "UBSAN_OPTIONS": "halt_on_error=1"
+      },
+      "requires_qbe": false,
+      "status": "PASS",
+      "duration_seconds": 0.0008913749999948095,
+      "exit_code": 0,
+      "reason": "",
+      "log": "logs/06-lexer-c.log",
+      "expected_failure": false
+    },
+    {
+      "name": "parser",
+      "command": [
+        "sh",
+        "tests/parser/run",
+        "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vitte-parser-test"
+      ],
+      "env": {
+        "VITTE_ROOT": "/tmp/vitte-deb-build.danGhq1I/vitte-source",
+        "VITTEC": "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec",
+        "QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "VITTE_QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "CC": "/usr/bin/cc",
+        "UBSAN_OPTIONS": "halt_on_error=1"
+      },
+      "requires_qbe": false,
+      "status": "PASS",
+      "duration_seconds": 0.10684220899999275,
+      "exit_code": 0,
+      "reason": "",
+      "log": "logs/07-parser.log",
+      "expected_failure": false
+    },
+    {
+      "name": "diagnostics",
+      "command": [
+        "sh",
+        "tests/diagnostics/run",
+        "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec"
+      ],
+      "env": {
+        "VITTE_ROOT": "/tmp/vitte-deb-build.danGhq1I/vitte-source",
+        "VITTEC": "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec",
+        "QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "VITTE_QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "CC": "/usr/bin/cc",
+        "UBSAN_OPTIONS": "halt_on_error=1"
+      },
+      "requires_qbe": false,
+      "status": "PASS",
+      "duration_seconds": 0.3130166669999994,
+      "exit_code": 0,
+      "reason": "",
+      "log": "logs/08-diagnostics.log",
+      "expected_failure": false
+    },
+    {
+      "name": "core",
+      "command": [
+        "sh",
+        "tests/core/run",
+        "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vitte"
+      ],
+      "env": {
+        "VITTE_ROOT": "/tmp/vitte-deb-build.danGhq1I/vitte-source",
+        "VITTEC": "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec",
+        "QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "VITTE_QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "CC": "/usr/bin/cc",
+        "UBSAN_OPTIONS": "halt_on_error=1"
+      },
+      "requires_qbe": true,
+      "status": "PASS",
+      "duration_seconds": 2.1323467929999964,
+      "exit_code": 0,
+      "reason": "",
+      "log": "logs/09-core.log",
+      "expected_failure": false
+    },
+    {
+      "name": "semantic",
+      "command": [
+        "sh",
+        "tests/semantic/run",
+        "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec"
+      ],
+      "env": {
+        "VITTE_ROOT": "/tmp/vitte-deb-build.danGhq1I/vitte-source",
+        "VITTEC": "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec",
+        "QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "VITTE_QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "CC": "/usr/bin/cc",
+        "UBSAN_OPTIONS": "halt_on_error=1"
+      },
+      "requires_qbe": false,
+      "status": "PASS",
+      "duration_seconds": 2.2188190429999963,
+      "exit_code": 0,
+      "reason": "",
+      "log": "logs/10-semantic.log",
+      "expected_failure": false
+    },
+    {
+      "name": "compiler-language",
+      "command": [
+        "sh",
+        "tests/vitte/run",
+        "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec"
+      ],
+      "env": {
+        "VITTE_ROOT": "/tmp/vitte-deb-build.danGhq1I/vitte-source",
+        "VITTEC": "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec",
+        "QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "VITTE_QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "CC": "/usr/bin/cc",
+        "UBSAN_OPTIONS": "halt_on_error=1"
+      },
+      "requires_qbe": false,
+      "status": "PASS",
+      "duration_seconds": 7.951107671000017,
+      "exit_code": 0,
+      "reason": "",
+      "log": "logs/11-compiler-language.log",
+      "expected_failure": false
+    },
+    {
+      "name": "cli",
+      "command": [
+        "sh",
+        "tests/cli/run",
+        "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec"
+      ],
+      "env": {
+        "VITTE_ROOT": "/tmp/vitte-deb-build.danGhq1I/vitte-source",
+        "VITTEC": "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec",
+        "QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "VITTE_QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "CC": "/usr/bin/cc",
+        "UBSAN_OPTIONS": "halt_on_error=1"
+      },
+      "requires_qbe": false,
+      "status": "PASS",
+      "duration_seconds": 3.289620083999978,
+      "exit_code": 0,
+      "reason": "",
+      "log": "logs/12-cli.log",
+      "expected_failure": false
+    },
+    {
+      "name": "package-manager",
+      "command": [
+        "/usr/bin/python3",
+        "tests/package_manager/run.py"
+      ],
+      "env": {
+        "VITTE_ROOT": "/tmp/vitte-deb-build.danGhq1I/vitte-source",
+        "VITTEC": "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec",
+        "QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "VITTE_QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "CC": "/usr/bin/cc",
+        "UBSAN_OPTIONS": "halt_on_error=1"
+      },
+      "requires_qbe": true,
+      "status": "PASS",
+      "duration_seconds": 10.652840129999987,
+      "exit_code": 0,
+      "reason": "",
+      "log": "logs/13-package-manager.log",
+      "expected_failure": false
+    },
+    {
+      "name": "lsp",
+      "command": [
+        "/usr/bin/python3",
+        "tests/lsp/run.py",
+        "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vitte-lsp",
+        "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec"
+      ],
+      "env": {
+        "VITTE_ROOT": "/tmp/vitte-deb-build.danGhq1I/vitte-source",
+        "VITTEC": "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec",
+        "QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "VITTE_QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "CC": "/usr/bin/cc",
+        "UBSAN_OPTIONS": "halt_on_error=1"
+      },
+      "requires_qbe": false,
+      "status": "PASS",
+      "duration_seconds": 0.683233209000008,
+      "exit_code": 0,
+      "reason": "",
+      "log": "logs/14-lsp.log",
+      "expected_failure": false
+    },
+    {
+      "name": "formatter",
+      "command": [
+        "/usr/bin/python3",
+        "tests/formatter/run.py",
+        "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vitte-fmt",
+        "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vitte"
+      ],
+      "env": {
+        "VITTE_ROOT": "/tmp/vitte-deb-build.danGhq1I/vitte-source",
+        "VITTEC": "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec",
+        "QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "VITTE_QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "CC": "/usr/bin/cc",
+        "UBSAN_OPTIONS": "halt_on_error=1"
+      },
+      "requires_qbe": false,
+      "status": "PASS",
+      "duration_seconds": 0.6334279999999808,
+      "exit_code": 0,
+      "reason": "",
+      "log": "logs/15-formatter.log",
+      "expected_failure": false
+    },
+    {
+      "name": "debugger",
+      "command": [
+        "/usr/bin/python3",
+        "tests/debugger/run.py",
+        "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vitte-dbg",
+        "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vitte"
+      ],
+      "env": {
+        "VITTE_ROOT": "/tmp/vitte-deb-build.danGhq1I/vitte-source",
+        "VITTEC": "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec",
+        "QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "VITTE_QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "CC": "/usr/bin/cc",
+        "UBSAN_OPTIONS": "halt_on_error=1"
+      },
+      "requires_qbe": true,
+      "status": "PASS",
+      "duration_seconds": 0.4630277089999879,
+      "exit_code": 0,
+      "reason": "",
+      "log": "logs/16-debugger.log",
+      "expected_failure": false
+    },
+    {
+      "name": "editor-tools",
+      "command": [
+        "/usr/bin/python3",
+        "editors/tests/test_tools.py"
+      ],
+      "env": {
+        "VITTE_ROOT": "/tmp/vitte-deb-build.danGhq1I/vitte-source",
+        "VITTEC": "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec",
+        "QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "VITTE_QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "CC": "/usr/bin/cc",
+        "UBSAN_OPTIONS": "halt_on_error=1"
+      },
+      "requires_qbe": false,
+      "status": "PASS",
+      "duration_seconds": 0.1612268750000112,
+      "exit_code": 0,
+      "reason": "",
+      "log": "logs/17-editor-tools.log",
+      "expected_failure": false
+    },
+    {
+      "name": "qbe-native",
+      "command": [
+        "sh",
+        "tests/vitte/native",
+        "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vitte"
+      ],
+      "env": {
+        "VITTE_ROOT": "/tmp/vitte-deb-build.danGhq1I/vitte-source",
+        "VITTEC": "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec",
+        "QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "VITTE_QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "CC": "/usr/bin/cc",
+        "UBSAN_OPTIONS": "halt_on_error=1"
+      },
+      "requires_qbe": true,
+      "status": "PASS",
+      "duration_seconds": 29.45947955599999,
+      "exit_code": 0,
+      "reason": "",
+      "log": "logs/18-qbe-native.log",
+      "expected_failure": false
+    },
+    {
+      "name": "ffi",
+      "command": [
+        "/usr/bin/python3",
+        "tests/ffi/run.py",
+        "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vitte",
+        "/usr/bin/cc"
+      ],
+      "env": {
+        "VITTE_ROOT": "/tmp/vitte-deb-build.danGhq1I/vitte-source",
+        "VITTEC": "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec",
+        "QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "VITTE_QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "CC": "/usr/bin/cc",
+        "UBSAN_OPTIONS": "halt_on_error=1"
+      },
+      "requires_qbe": true,
+      "status": "PASS",
+      "duration_seconds": 1.514516126000018,
+      "exit_code": 0,
+      "reason": "",
+      "log": "logs/19-ffi.log",
+      "expected_failure": false
+    },
+    {
+      "name": "stdlib",
+      "command": [
+        "sh",
+        "tests/stdlib/run",
+        "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vitte"
+      ],
+      "env": {
+        "VITTE_ROOT": "/tmp/vitte-deb-build.danGhq1I/vitte-source",
+        "VITTEC": "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec",
+        "QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "VITTE_QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "CC": "/usr/bin/cc",
+        "UBSAN_OPTIONS": "halt_on_error=1"
+      },
+      "requires_qbe": true,
+      "status": "PASS",
+      "duration_seconds": 102.23376637999996,
+      "exit_code": 0,
+      "reason": "",
+      "log": "logs/20-stdlib.log",
+      "expected_failure": false
+    },
+    {
+      "name": "memory-vitte",
+      "command": [
+        "sh",
+        "tests/memory/run",
+        "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vitte"
+      ],
+      "env": {
+        "VITTE_ROOT": "/tmp/vitte-deb-build.danGhq1I/vitte-source",
+        "VITTEC": "/tmp/vitte-deb-build.danGhq1I/vitte-source/.bin/vittec",
+        "QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "VITTE_QBE": "/tmp/vitte-deb-build.danGhq1I/vitte-source/vendor/qbe/qbe",
+        "CC": "/usr/bin/cc",
+        "UBSAN_OPTIONS": "halt_on_error=1"
+      },
+      "requires_qbe": true,
+      "status": "PASS",
+      "duration_seconds": 1.0601903339999694,
+      "exit_code": 0,
+      "reason": "",
+      "log": "logs/21-memory-vitte.log",
+      "expected_failure": false
+    }
+  ]
+}
