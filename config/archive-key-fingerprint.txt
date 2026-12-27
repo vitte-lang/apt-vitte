@@ -1,5 +1,1 @@
-# Set to the full 40-hex-digit production archive-key fingerprint before
-# enabling the protected publishing environment. Empty means publication is
-# intentionally blocked.
-# Increment VITTE_APT_KEYRING_REVISION in the protected publishing environment
-# when rotating the archive key without a new Vitte upstream version.
+8C7F22510A9D1D6CE6CA3E986BEE4D8922E6CA47
