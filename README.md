@@ -4,9 +4,17 @@ This repository contains Debian packaging and publication automation for Vitte L
 
 ## Current status
 
-The stable APT suite is not yet published on GitHub Pages. The `vitte-lang/apt-vitte` release `DebianDécemebre2026` contains the existing Vitte `1.0+202612.3-1` AMD64 and ARM64 packages. The publication workflow verifies those release assets and their Debian metadata, tests APT installation on both architectures, then signs and deploys the `stable` suite. The default host is `https://vitte-lang.github.io/apt-vitte`; `https://apt.vitte-lang.org` is an optional custom domain. Do not configure this repository in APT until the signed suite is live and its fingerprint is published through an independently trusted Vitte channel.
+The signed `stable` APT suite is published at `https://vitte-lang.github.io/apt-vitte`. It provides Vitte `1.0+202612.4-1` for AMD64 and ARM64, built from Vitte `1.0_12.2026_4`. This package fixes `vitte install` when `/tmp` and the project directory are on different filesystems. The archive-key fingerprint is published on the [Vitte APT installation page](https://vitte-lang.org/installation/apt/) and is checked by the official bootstrap script before APT trusts the repository.
 
-The target package version is `1.0+202612.3-1`, built from the published Vitte version `1.0_12.2026_3`. The stable workflow uses the package files attached to the `DebianDécemebre2026` release instead of rebuilding them.
+## Install Vitte
+
+Run the official installer on Debian or Ubuntu:
+
+    curl -fsSL https://vitte-lang.org/install.sh | sudo bash
+
+The script downloads `install-apt-repository.sh` over HTTPS, checks the archive key against the published fingerprint, configures a Deb822 source with `Signed-By`, detects `amd64` or `arm64`, installs the keyring package and Vitte, then verifies that APT has a candidate. It never uses `apt-key`, `trusted=yes`, or disabled signature checks.
+
+To update an existing installation after a package release, run `sudo apt update` followed by `sudo apt install --only-upgrade vitte`.
 
 ## Build and test with Docker
 
@@ -21,29 +29,19 @@ scripts/docker-build-deb.sh \
 
 The script refuses a Docker platform that does not match the container's native Debian architecture. It writes the binary `.deb`, Debian source package, build metadata, and checksums to the selected output directory. Running an AMD64 container through emulation on an ARM64 Mac is useful for smoke checks but does not count as native AMD64 validation; the release workflow uses native GitHub-hosted architecture runners.
 
-## Install after publication
-
-The stable setup becomes usable only after GitHub Pages, the signed keyring package, the `stable` suite, and an independently published key fingerprint have all been verified. The published `install-apt-repository.sh` checks the key against that fingerprint, configures a Deb822 source with `Signed-By`, detects `amd64` or `arm64`, installs the keyring package, and verifies that APT has a candidate for `vitte`. It never uses `apt-key`, `trusted=yes`, or disabled signature checks.
-
-Do not run `sudo apt install vitte` until the repository is live and the setup
-script has confirmed a candidate. The exact bootstrap command and verified
-fingerprint will be published after the first signed stable deployment.
-
 ## Package scope
 
 The binary package is limited to `vittec`, the `vitte` command and package manager, the hosted runtime, QBE 1.3 under `/usr/lib/vitte`, shell completions, manuals, and license notices. Core, IO, Math, JSON, editor programs, and editor extensions are not packaged. Vitte packages remain project-local and are fetched from the official Vitte package registry.
 
-The Debian version maps the Vitte calendar identifier to an order-preserving form. For example, `1.0_12.2026_3` becomes Debian version `1.0+202612.3-1`; the original Vitte version is retained in package metadata and `vitte --version`.
+The Debian version maps the Vitte calendar identifier to an order-preserving form. For example, `1.0_12.2026_4` becomes Debian version `1.0+202612.4-1`; the original Vitte version is retained in package metadata and `vitte --version`.
 
 ## Channels and release safety
 
 `stable`, `testing`, and `nightly` are separate signed suites. The stable workflow runs for a published APT release or by manual dispatch, validates release SHA-256 values and Debian metadata, then runs `apt-get update` and `apt-get install vitte` in native AMD64 and ARM64 Debian containers before requesting production signing. It restores saved release assets for existing suites before regenerating repository metadata. A missing signing secret or failed signature check stops publication.
 
-GitHub Pages is the planned static host. The default endpoint is
-`https://vitte-lang.github.io/apt-vitte`; `apt.vitte-lang.org` is optional and
-requires DNS, HTTPS, and the matching Actions variable. The endpoint and
-signing-key fingerprint must be validated before users are given install
-commands. Previous package versions are retained in the pool and package
+GitHub Pages is the static host at `https://vitte-lang.github.io/apt-vitte`.
+`apt.vitte-lang.org` is optional and requires DNS, HTTPS, and the matching
+Actions variable. Previous package versions are retained in the pool and package
 removal is not used as rollback; a prior version can be selected explicitly
 while it remains in the suite.
 
